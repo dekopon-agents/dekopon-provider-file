@@ -2,10 +2,11 @@
 //! successful decoded reads are proved with native fake handles, not this harness.
 use std::{path::PathBuf, process::Command};
 
+use dekopon_broker_host::{BrokerHostError, HostCallRejection};
 use dekopon_file_provider::FileProvider;
 use dekopon_provider_sdk::CommandRunOutcome;
 use dekopon_provider_sdk::provider;
-use dekopon_provider_sdk_testkit::{Harness, conformance};
+use dekopon_provider_sdk_testkit::{Harness, HarnessError, conformance};
 use serde_json::json;
 
 fn component() -> PathBuf {
@@ -86,9 +87,18 @@ fn missing_descriptor_and_invalid_reference_are_refused() {
     let denied = Harness::<FileProvider>::get(&path)
         .call("file.identify", input)
         .expect_err("no descriptor was supplied");
+    let HarnessError::Invocation(failure) = denied else {
+        panic!("expected invocation failure from broker host: {denied}");
+    };
     assert!(
-        denied.to_string().contains("invalid invocation assets"),
-        "{denied}"
+        matches!(
+            failure.error.as_ref(),
+            BrokerHostError::HostCallRejected {
+                reason: HostCallRejection::AssetCallRejected,
+                ..
+            }
+        ),
+        "unexpected refusal: {failure:?}"
     );
     let bad = Harness::<FileProvider>::get(&path)
         .call("file.identify", json!({"data":"/etc/passwd"}))
