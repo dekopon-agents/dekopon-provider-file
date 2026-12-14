@@ -19,7 +19,7 @@ schemars = "=1.2.2"
 dekopon-provider-sdk = "=0.106.0"
 file-format = { version = "=0.29.0", default-features = false, features = ["reader-txt"] }
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.151"
+serde_json = "=1.0.157"
 
 [dev-dependencies]
 dekopon-broker-host = "=0.106.0"
