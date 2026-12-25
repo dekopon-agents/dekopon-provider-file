@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0] - 2026-12-22
+
+- Align cut-release workflow with current tooling
+- ci: run for the merge queue (#12)
+- ci: report component size; update wasmtime to 50.0.5 (#13)
+
 ## [0.3.2] - 2026-12-06
 
 - Update the SDK and test harness to Dekopon 0.106.0 and patched Wasmtime.
