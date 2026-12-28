@@ -9,23 +9,24 @@ use dekopon_provider_sdk::provider;
 use dekopon_provider_sdk_testkit::{Harness, HarnessError, conformance};
 use serde_json::json;
 
-fn component() -> PathBuf {
+fn component() -> Result<PathBuf, &'static str> {
     std::env::var_os("DEKOPON_PROVIDER_COMPONENT")
-        .expect("DEKOPON_PROVIDER_COMPONENT must point at the freshly built component")
-        .into()
+        .map(PathBuf::from)
+        .ok_or("DEKOPON_PROVIDER_COMPONENT must point at the freshly built component")
 }
 
 #[test]
-fn real_component_conforms_to_assets_and_stdio_contract() {
-    conformance::<FileProvider>(component())
+fn real_component_conforms_to_assets_and_stdio_contract() -> Result<(), &'static str> {
+    conformance::<FileProvider>(component()?)
         .expect("asset + stdio imports and closed typed manifest");
+    Ok(())
 }
 
 #[test]
-fn component_has_only_assets_stdio_and_provider_export() {
+fn component_has_only_assets_stdio_and_provider_export() -> Result<(), &'static str> {
     let output = Command::new("wasm-tools")
         .args(["component", "wit"])
-        .arg(component())
+        .arg(component()?)
         .output()
         .expect("wasm-tools is required");
     assert!(
@@ -71,11 +72,12 @@ fn component_has_only_assets_stdio_and_provider_export() {
     ] {
         assert!(!wit.contains(denied), "unexpected import {denied}: {wit}");
     }
+    Ok(())
 }
 
 #[test]
-fn missing_descriptor_and_invalid_reference_are_refused() {
-    let path = component();
+fn missing_descriptor_and_invalid_reference_are_refused() -> Result<(), &'static str> {
+    let path = component()?;
     let CommandRunOutcome::Proposed {
         capability, input, ..
     } = provider::command::<FileProvider>(&["chat-asset:1".into()], false)
@@ -114,4 +116,5 @@ fn missing_descriptor_and_invalid_reference_are_refused() {
     };
     assert_eq!(error.code, "usage");
     assert!(error.message.contains("positional"));
+    Ok(())
 }
