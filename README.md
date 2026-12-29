@@ -7,7 +7,10 @@ extraction, structural validation, malware scanning or image decoding.
 
 ## Contract
 
-Provider `file`; capability `file.identify`; effect `read-only`; risk `Low`.
+Provider `file` declares `file.identify` as read-only and low risk.
+In a Dekopon shell with asset 1 available, use its unquoted reference as a
+separate word. [Try it offline](#owner-controlled-grants) with the bundled PNG
+to get `"status":"identified"` and `"mime":"image/png"`.
 
 ```sh
 file chat-asset:1
@@ -77,23 +80,77 @@ Filename and declared MIME never influence the detector.
 
 ## Owner-controlled grants
 
-Register the component as provider `file` and authorize `file.identify` with
-matching broker constraint sets and Cedar policy. Example constraint-set entry:
+Run this from the repository root on Unix with the pinned Rust toolchain,
+cached dependencies, `wasm-tools`, Python 3.9+ and `dekopon-brokerd` on PATH.
+Tested with file provider 0.3.2 and broker 0.132.0
+([core 1720da61a](https://github.com/dekopon-agents/dekopon/commit/1720da61a1dffb517beb614647afc322b6b51424)).
+For a fresh setup, cache the provider dependencies with `cargo fetch --locked`.
+Build the broker with `cargo build --locked -p dekopon-brokerd` in the linked
+core checkout and add its absolute `target/debug` directory to PATH.
 
-```yaml
-file.identify:
-  provider: file
-  effect: read-only
-  risk: Low
-  constraints:
-    timeoutMs: 30000
+The temporary broker lets processes under your UID attest the two synthetic
+users. Both may start a session with the demo agent. Only `reader` may invoke
+`file.identify`. The component supplies the capability metadata, so the broker
+entry needs only a timeout. No asset mutation, HTTP, storage or credentials
+are granted.
+
+```sh
+(
+set -eu
+cargo build --offline --locked --release --target wasm32-unknown-unknown
+umask 077
+demo=$(mktemp -d /tmp/file-demo.XXXXXXXX)
+trap 'rm -rf "$demo"' EXIT
+wasm-tools component new target/wasm32-unknown-unknown/release/dekopon_file_provider.wasm \
+  -o "$demo/file-provider.wasm"
+root=$PWD
+cd "$demo"
+cat >broker.yaml <<EOF
+apiVersion: dekopon.dev/brokerd/v1alpha1
+socketPath: broker.sock
+policiesPath: policies.cedar
+strict: true
+providers: [file-provider.wasm]
+identities:
+  - uid: $(id -u)
+    principal: demo-peer
+    attestor: {namespaces: ["drn:fauxlack:user:demo:*"]}
+principals:
+  reader: {subjects: ["drn:fauxlack:user:demo:ureader"]}
+  visitor: {subjects: ["drn:fauxlack:user:demo:uvisitor"]}
+capabilities:
+  file:
+    capabilities:
+      file.identify:
+        constraints: {timeoutMs: 30000}
+EOF
+cat >policies.cedar <<'EOF'
+@id("demo-session")
+permit(principal,
+       action == Dekopon::Action::"agent.prompt",
+       resource == Dekopon::Agent::"demo")
+when { principal in [Dekopon::Principal::"reader", Dekopon::Principal::"visitor"] };
+
+@id("identify")
+permit(principal == Dekopon::Principal::"reader",
+       action == Dekopon::Action::"file.identify",
+       resource == Dekopon::Provider::"file");
+EOF
+env -i PATH="$PATH" dekopon-brokerd check --materialized broker.yaml
+env -i PATH="$PATH" python3 "$root/examples/identify.py"
+)
 ```
 
-Reading an opened input requires **no asset grant**, HTTP/storage grant, or
-credentials. Reference presence is scoped to the current authorized invocation;
-listing another asset does not authorize reading it. No `chatAssetInputs` or
-`providerAttachments` route option is needed.
-This repository does not change a deployment or prove live transport behavior.
+Expect the check to end in `ok`. The [local client](examples/identify.py)
+starts the broker and passes [pixel.png](tests/fixtures/pixel.png) read-only
+with asset row 0 (ID 1) and argument `{"asset":0}`. The broker expands that
+argument to `chat-asset:1` for `file`. No chat service or model is involved.
+
+| Invocation | Expected result |
+| --- | --- |
+| Reader with PNG | `identified`, `image/png` |
+| Visitor with the same PNG | Status 127, `nothing in file is granted in this chat`. Check the principal's Cedar permit. |
+| Reader with only the text `chat-asset:1` | `asset-call-rejected` with `unknown-reference`. Supply the row and descriptor again on this invocation. |
 
 ## Build and validate
 
@@ -130,9 +187,7 @@ pre-push checks include rustdoc with warnings denied, WIT decode/validation and
 fixture provenance. CI and release callers track the shared workflows at
 `@main`. Annotated release tags publish `ghcr.io/dekopon-agents/provider-file`;
 only explicit tags trigger publication. See [RELEASE.md](RELEASE.md) for the
-three release assets, attestation and OCI manifest verification. This repository
-does not establish live asset-read behavior: the testkit conformance exercises
-component imports/export and denial, while actual reads use native fake handles.
+three release assets, attestation and OCI manifest verification.
 
 ## License
 
