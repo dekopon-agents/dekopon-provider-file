@@ -82,7 +82,7 @@ Filename and declared MIME never influence the detector.
 
 Run this from the repository root on Unix with the pinned Rust toolchain,
 cached dependencies, `wasm-tools`, Python 3.9+ and `dekopon-brokerd` on PATH.
-Tested with file provider 0.3.2 and broker 0.132.0
+Tested with the locally built file provider 0.3.2 and broker 0.132.0
 ([core 1720da61a](https://github.com/dekopon-agents/dekopon/commit/1720da61a1dffb517beb614647afc322b6b51424)).
 For a fresh setup, cache the provider dependencies with `cargo fetch --locked`.
 Build the broker with `cargo build --locked -p dekopon-brokerd` in the linked
@@ -91,8 +91,9 @@ core checkout and add its absolute `target/debug` directory to PATH.
 The temporary broker lets processes under your UID attest the two synthetic
 users. Both may start a session with the demo agent. Only `reader` may invoke
 `file.identify`. The component supplies the capability metadata, so the broker
-entry needs only a timeout. No asset mutation, HTTP, storage or credentials
-are granted.
+entry needs only a timeout. Reading the supplied input needs no separate
+asset grant or route option. Neither user gets asset mutation, HTTP, storage
+or credentials.
 
 ```sh
 (

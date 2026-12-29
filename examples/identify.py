@@ -43,7 +43,8 @@ def run(user, png=None):
         client.settimeout(35)
         client.connect("broker.sock")
         sent = socket.send_fds(client, [frame], descriptors + [writer.fileno()])
-        client.sendall(frame[sent:])
+        if sent < len(frame):
+            client.sendall(frame[sent:])
         writer.close()
         with client.makefile("rb") as reply:
             size = int.from_bytes(reply.read(4), "big")
