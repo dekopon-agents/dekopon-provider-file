@@ -5,15 +5,12 @@ file somebody put in the chat, from the file's first bytes and not from its name
 
 ## Install
 
-These steps add it to Dekopon's [starter](https://github.com/dekopon-agents/dekopon#try-it). Run them in the
-directory `render.py` made.
+### Local starter
 
-1. To [install by digest](https://dekopon-agents.github.io/providers/ship/#install), add
-   `ghcr.io/dekopon-agents/provider-file` to your full `providers.yaml` alongside the starter's `cli-probe`.
-   In `broker.yaml`, replace the entire `providers:` list with
-   `providerSet: {lockPath: providers.lock.yaml, storePath: store}` and skip to step 2.
+Keep the local `cli-probe` in Dekopon's [starter](https://github.com/dekopon-agents/dekopon#try-it).
+It has no published image. Run these steps in the directory `render.py` made.
 
-   For a local install, download the plugin and check it.
+1. Download the plugin and check it.
 
    ```sh
    cd providers
@@ -31,7 +28,7 @@ directory `render.py` made.
      - providers/file-provider.wasm
    ```
 
-2. For either install, add this under `capabilities:` in `broker.yaml`, with its indentation.
+2. Add this under `capabilities:` in `broker.yaml`, with its indentation.
 
    ```yaml
      file:
@@ -55,19 +52,31 @@ directory `render.py` made.
    and nothing else. Change both: it can also run `file`,
    starting with `file --help`.
 
-5. For a local install, run `dekopon-brokerd check broker.yaml`.
-   With `providerSet`, use a private check directory separate from the live store.
-
-   ```sh
-   dekopon-brokerd check broker.yaml --provider-set providers.yaml --store ./check-store
-   ```
-
-   Start the broker and the gateway as the starter shows, then ask.
-   If you installed by digest, attach `providers/cli-probe-provider.wasm` instead.
+5. Run `dekopon-brokerd check broker.yaml`, start the broker and the gateway as the starter shows, then ask.
 
    ```sh
    dekopon-gatewayd fauxlack post --from alice --in dalice --file providers/file-provider.wasm 'What kind of file is this?'
    ```
+
+### By digest
+
+If all your providers have published images, add `ghcr.io/dekopon-agents/provider-file`
+[by digest](https://dekopon-agents.github.io/providers/ship/#install) to your full `providers.yaml`.
+In `broker.yaml`, use
+`providerSet: {lockPath: providers.lock.yaml, storePath: store}` in place of `providers:`.
+Follow only steps 2–4 above, adapting the policy and instructions to your principal and agent.
+
+Check with a private directory separate from the live store.
+
+```sh
+dekopon-brokerd check broker.yaml --provider-set providers.yaml --store ./check-store
+```
+
+Sync the live store before starting the broker.
+
+```sh
+dekopon-brokerd provider --provider-set providers.yaml --lock-file providers.lock.yaml --store store sync
+```
 
 ## What it leaves open
 
