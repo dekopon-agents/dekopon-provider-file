@@ -8,7 +8,12 @@ file somebody put in the chat, from the file's first bytes and not from its name
 These steps add it to Dekopon's [starter](https://github.com/dekopon-agents/dekopon#try-it). Run them in the
 directory `render.py` made.
 
-1. Download the plugin and check it.
+1. To [install by digest](https://dekopon-agents.github.io/providers/ship/#install), add
+   `ghcr.io/dekopon-agents/provider-file` to your full `providers.yaml` alongside the starter's `cli-probe`.
+   In `broker.yaml`, replace the entire `providers:` list with
+   `providerSet: {lockPath: providers.lock.yaml, storePath: store}` and skip to step 2.
+
+   For a local install, download the plugin and check it.
 
    ```sh
    cd providers
@@ -20,18 +25,13 @@ directory `render.py` made.
    cd ..
    ```
 
-   For a broker that stays up,
-   [install by digest](https://dekopon-agents.github.io/providers/ship/#install)
-   `ghcr.io/dekopon-agents/provider-file` instead, with
-   `providerSet: {lockPath: providers.lock.yaml, storePath: store}` in place of `providers:`.
-
-2. In `broker.yaml`, add this under `providers:`
+   Add this under `providers:` in `broker.yaml`.
 
    ```yaml
      - providers/file-provider.wasm
    ```
 
-   and this under `capabilities:`, with its indentation.
+2. For either install, add this under `capabilities:` in `broker.yaml`, with its indentation.
 
    ```yaml
      file:
@@ -55,10 +55,17 @@ directory `render.py` made.
    and nothing else. Change both: it can also run `file`,
    starting with `file --help`.
 
-5. Check the files, start the broker and the gateway as the starter shows, and ask.
+5. For a local install, run `dekopon-brokerd check broker.yaml`.
+   With `providerSet`, use a private check directory separate from the live store.
 
    ```sh
-   dekopon-brokerd check broker.yaml
+   dekopon-brokerd check broker.yaml --provider-set providers.yaml --store ./check-store
+   ```
+
+   Start the broker and the gateway as the starter shows, then ask.
+   If you installed by digest, attach `providers/cli-probe-provider.wasm` instead.
+
+   ```sh
    dekopon-gatewayd fauxlack post --from alice --in dalice --file providers/file-provider.wasm 'What kind of file is this?'
    ```
 
