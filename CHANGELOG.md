@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.6.0] - 2026-12-30
+
+- docs: walk through identifying a chat attachment with the Dekopon starter (#17)
+
+## [0.5.0] - 2026-12-29
+
+- Make the offline file identification example reliable with the current broker (#16)
+
+## [0.4.0] - 2026-12-28
+
+- Align cut-release workflow with current tooling
+- ci: run for the merge queue (#12)
+- ci: report component size; update wasmtime to 50.0.5 (#13)
+- Release from main, without a pull request (#14)
+- Report missing file components through the calling tests (#15)
+
 ## [0.3.2] - 2026-12-06
 
 - Update the SDK and test harness to Dekopon 0.106.0 and patched Wasmtime.
